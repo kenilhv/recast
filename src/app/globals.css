@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* ── ReCast design tokens — edit-suite charcoal + signal magenta ───── */
+:root {
+  --bg: #0a0709;
+  --surface: #120d11;
+  --surface-2: #1a1319;
+  --line: rgba(196, 168, 186, 0.12);
+  --text: #f2e9ee;
+  --muted: #a08f9b;
+  --accent: #e64980;        /* signal magenta — decisions, CTAs */
+  --accent-dim: rgba(230, 73, 128, 0.14);
+  --keep: #3dd68c;          /* scene decision: keep */
+  --revoice: #f5b84b;       /* scene decision: re-voice / re-text */
+  --regen: #e64980;         /* scene decision: regenerate */
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html { background: var(--bg); }
+
+body {
+  background:
+    radial-gradient(1000px 480px at 85% -10%, rgba(230, 73, 128, 0.06), transparent 60%),
+    radial-gradient(900px 480px at 5% 110%, rgba(76, 195, 217, 0.05), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-feature-settings: "tnum";
+  min-height: 100vh;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.panel-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.badge-live {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(230, 73, 128, 0.3);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.decision-KEEP { color: var(--keep); border-color: var(--keep); }
+.decision-REVOICE { color: var(--revoice); border-color: var(--revoice); }
+.decision-RETEXT { color: var(--revoice); border-color: var(--revoice); }
+.decision-REGEN { color: var(--regen); border-color: var(--regen); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--surface-2); border-radius: 8px; }
