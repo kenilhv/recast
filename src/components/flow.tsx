@@ -9,10 +9,21 @@ export function AnalyzeFlow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [trends, setTrends] = useState<Array<{ title: string; url: string }>>([]);
 
   const run = async () => {
     setBusy(true);
     setError(null);
+    setTrends([]);
+    // Apify live market pulse — fires in parallel, lands when ready
+    fetch("/api/trends", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "McDonalds Japan campaign trending", market: "jp" }),
+    })
+      .then((r) => r.json())
+      .then((d) => d.ok && setTrends(d.trends))
+      .catch(() => {});
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -57,6 +68,24 @@ export function AnalyzeFlow() {
         <p className="animate-pulse font-[family-name:var(--font-mono)] text-xs text-[var(--muted)]">
           Gemini is watching the ad at 5fps…
         </p>
+      )}
+
+      {trends.length > 0 && (
+        <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-2">
+          <p className="mb-1 font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[var(--accent)]">
+            LIVE MARKET PULSE · APIFY (JP)
+          </p>
+          {trends.slice(0, 3).map((t, i) => (
+            <a
+              key={i}
+              href={t.url}
+              target="_blank"
+              className="block truncate text-xs text-[var(--muted)] hover:text-[var(--text)]"
+            >
+              ▸ {t.title}
+            </a>
+          ))}
+        </div>
       )}
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
