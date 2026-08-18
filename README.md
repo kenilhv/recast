@@ -43,9 +43,14 @@ ElevenLabs. No product logic — both decks render placeholders.
 | 52–60 | Record 1-min Loom (side-by-side IS the Loom), submit with categories |
 
 ## Sponsor categories to select
-Exa · Apify (trend grounding) · ElevenLabs (multilingual dub) · GMI Cloud (video-gen
-founder story — SCALE program). Gemini/Veo is the headline integration (no prize category,
-but it's DeepMind's night). **Skip Vapi — don't force it** (criteria: quality > quantity).
+**Exa — load-bearing, four API surfaces** (this is the Best Use of Exa play): Fast
+search+contents for per-flag receipts, Exa Agent (outputSchema) for the market dossier,
+People Search for local creator partners, Find Similar for tone references.
+**Apify — one irreplaceable job:** live platform trend data (TikTok/YouTube trending in
+the target market — the firehose Exa's index doesn't carry). One scraper, deeply used.
+**ElevenLabs** (voice clone + multilingual dub) · **GMI Cloud** (video-gen founder story —
+SCALE program). Gemini/Veo is the headline integration (no prize category, but it's
+DeepMind's night). **Skip Vapi — don't force it** (criteria: quality > quantity).
 
 ## Demo script beats
 Play US ad → "now push it to Japan" → bill of materials streams in, decisions + trend
