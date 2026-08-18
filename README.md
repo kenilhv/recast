@@ -1,58 +1,127 @@
-# ReCast
+# ReCast — one ad, every market
 
-**One ad, every market.** ReCast rebuilds a video ad for a new market: Gemini decomposes it
-scene-by-scene into a creative bill of materials, Exa + Apify ground every decision in the
-target market's *live* trends and local equivalents, ElevenLabs re-voices, Veo regenerates
-the scenes that can't travel, and ffmpeg assembles the localized cut — side by side with the
-original. Agency-grade transcreation ($10k–$100k per market, weeks) in minutes.
+**Live demo:** https://recast-kenil-s-projects4.vercel.app
+*Paste any YouTube ad URL and watch it get rebuilt for Japan.*
 
-Differentiator vs. "dubbing tools": **live trend grounding** — every KEEP/REVOICE/RETEXT/REGEN
-decision carries a receipt from what's trending in the target market right now.
+Built in the 60-minute sprint at **Moonlighting with Gemini + Exa** (Build Club × Google
+DeepMind, WorkOS SF, Aug 17 2026).
 
-## Run
+---
+
+## The problem
+
+Taking an ad campaign into a new country means **remaking it, not translating it.**
+The jokes, cultural references, on-screen text, products — even which side of the road
+a delivery van drives on — don't travel. Agencies charge **$10k–$100k per market** and
+take **weeks**. Dubbing tools don't solve this: they change the language but keep the
+culture. So most brands either ship awkward translated ads that fall flat, or never
+expand at all.
+
+## What ReCast does
+
+Paste a YouTube URL of an ad. ReCast returns a **scene-by-scene transcreation plan** —
+every cultural element that won't travel, flagged with a decision and a live citation —
+plus a **culturally adapted voiceover, spoken**, and **regenerated scenes dispatched to
+a GPU render farm.**
+
+Real output from the demo ad (a US delivery-service commercial):
+
+| Scene | Decision | What it caught |
+|---|---|---|
+| Van driving through city | **REGEN** | Left-hand-drive van on the *right* side of the road — Japan drives on the left. Receipt: article on right-hand-drive Kei trucks |
+| App UI close-up | **RETEXT** | English "BIG SALE −30%" banners → Japanese, with a receipt on English-menu CTR in Japan |
+| Package delivery | **RETEXT** | English "SMART TV" packaging label; receipt on English-language labelling in Japan |
+| Apartment exterior | **KEEP** | Generic architecture — travels fine (receipt comparing JP apartment types) |
+
+The ad had **no voiceover** — so ReCast wrote one and spoke it in polite retail
+Japanese: 「超お得な大セール！今なら30％オフ！スピーディーにご自宅までお届けします！」
+
+## How it works
+
+```
+YouTube URL
+    │
+    ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 1 · UNDERSTAND — Gemini 3.6 Flash                           │
+│    Watches the ad at 5fps (ad editors hide meaning in       │
+│    half-second cuts). One structured-output call returns    │
+│    the "creative bill of materials": scenes, timestamps,    │
+│    spoken lines, on-screen text, products, cultural flags,  │
+│    and a KEEP / REVOICE / RETEXT / REGEN decision each.     │
+└─────────────────────────────────────────────────────────────┘
+    │
+    ├──────────────────────────┬─────────────────────────────┐
+    ▼                          ▼                             ▼
+┌───────────────────┐  ┌────────────────────┐  ┌────────────────────────┐
+│ 2 · GROUND — Exa  │  │ 3 · PULSE — Apify  │  │ 4 · VOICE — Gemini     │
+│ Fast search per   │  │ Google Search       │  │ Transcreates (NOT      │
+│ cultural flag →   │  │ scraper, jp locale │  │ translates) the script │
+│ every decision    │  │ → what the target  │  │ → native TTS speaks    │
+│ carries a live    │  │ market sees RIGHT  │  │ it in polite retail    │
+│ citation          │  │ NOW                │  │ Japanese               │
+└───────────────────┘  └────────────────────┘  └────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 5 · RENDER — GMI Cloud inference engine                     │
+│    REGEN scenes dispatch to LTX-2 with culturally corrected │
+│    prompts (e.g. "van driving on the LEFT, right-hand       │
+│    drive, Japanese shop signs"). Queue + poll API.          │
+└─────────────────────────────────────────────────────────────┘
+    │
+    ▼
+Side-by-side studio: original vs. localized, with the
+transcreation plan and its receipts underneath.
+```
+
+### Why the receipts matter
+
+"Translation" tools guess. ReCast **cites**. Every cultural decision links to a live
+source found at analysis time — a Japanese ad-industry article, a piece on drive-thru
+history in Japan, a guide to English text in Japanese advertising. That's the difference
+between dubbing and transcreation, and it's the part a $100k agency actually charges for.
+
+## Sponsor integrations (all live, all load-bearing)
+
+| Sponsor | Role | Where |
+|---|---|---|
+| **Gemini** (Google DeepMind) | Video understanding at 5fps · structured decomposition · script transcreation · native TTS voiceover | `src/lib/gemini.ts`, `src/lib/tts.ts` |
+| **Exa** | Fast search + highlights → a live citation on every flagged scene | `src/lib/exa.ts`, wired in `src/app/api/analyze/route.ts` |
+| **Apify** | Google Search scraper (jp locale) → live market pulse strip | `src/lib/apify.ts`, `src/app/api/trends/route.ts` |
+| **GMI Cloud** | LTX-2 text-to-video render farm for REGEN scenes (submit + poll) | `src/lib/gmi.ts` |
+
+## Running locally
 
 ```bash
 npm install
-cp .env.example .env.local   # fill keys from the event WhatsApp credit codes
-npm run dev
+cp .env.example .env.local   # GEMINI_API_KEY, EXA_API_KEY, APIFY_TOKEN, GMI_API_KEY
+npm run dev                  # → localhost:3000
 ```
 
-Requires `ffmpeg` on PATH for final assembly.
+`POST /api/analyze` `{ videoUrl, targetMarket }` — full pipeline, returns the annotated
+bill of materials. `POST /api/dub` `{ lines, culturalNotes, targetMarket }` — returns a
+spoken WAV. `POST /api/trends` — live market pulse.
 
-## Prebuilt vs. built live (judges assess the delta — this is the ledger)
+## Built during the sprint vs. prebuilt
 
-**Prebuilt (this scaffold):** studio UI + design system, side-by-side player, scene-card
-components, the Zod analysis schema, typed client stubs for Gemini/Veo, Exa, Apify,
-ElevenLabs. No product logic — both decks render placeholders.
+Per event rules (judges assess the delta): the **UI shell and empty client stubs** were
+prebuilt before the event. **Everything that works was built during the sprint**: the
+Gemini video decomposition, the Exa receipt enrichment, the Apify trends integration,
+the transcreation + TTS dub pipeline, the GMI render dispatch, and the production
+deployment. Commit history tells the story — see the `SPRINT:` commits.
 
-**Built live 6:35–7:30:**
-1. Analyst — Gemini video → Analysis JSON (`lib/gemini.ts`, `api/analyze`)
-2. Researcher — Apify trend scrape + Exa local equivalents → decisions get receipts (`api/trends`)
-3. Renderer — Veo scene regen (fire in the FIRST 15 min — renders take minutes) +
-   ElevenLabs dub + ffmpeg assembly (`api/render`)
-4. Side-by-side payoff with the bill of materials populated
+## Honest status & what's next
 
-## Sprint plan (60 min)
+- GMI renders were **queued but not completed** during the event window (event-night
+  GPU congestion) — request IDs are real and poll-able; completed videos drop into the
+  side-by-side automatically.
+- Next: Mosaic's editing agent (via their Motion MCP) as the assembly layer — *ReCast
+  plans, Mosaic edits, GMI renders* — plus Exa People Search to ship each localized
+  campaign with local creator partners, and per-market font/typography handling for
+  RETEXT scenes.
 
-| Min | Milestone |
-|---|---|
-| 0–10 | Keys in; pick 20–30s source ad; `analyzeAd` returns scenes; **fire Veo jobs** |
-| 10–30 | Trend scrape + equivalents merge into scene decisions; dub lines render |
-| 30–45 | Assembly: kept scenes + regenerated scenes + new VO → localized cut |
-| 45–52 | Full run-through; side-by-side plays in sync |
-| 52–60 | Record 1-min Loom (side-by-side IS the Loom), submit with categories |
+## Team
 
-## Sponsor categories to select
-**Exa — load-bearing, four API surfaces** (this is the Best Use of Exa play): Fast
-search+contents for per-flag receipts, Exa Agent (outputSchema) for the market dossier,
-People Search for local creator partners, Find Similar for tone references.
-**Apify — one irreplaceable job:** live platform trend data (TikTok/YouTube trending in
-the target market — the firehose Exa's index doesn't carry). One scraper, deeply used.
-**ElevenLabs** (voice clone + multilingual dub) · **GMI Cloud** (video-gen founder story —
-SCALE program). Gemini/Veo is the headline integration (no prize category, but it's
-DeepMind's night). **Skip Vapi — don't force it** (criteria: quality > quantity).
-
-## Demo script beats
-Play US ad → "now push it to Japan" → bill of materials streams in, decisions + trend
-receipts → Veo scene appears (Big Mac shot becomes Teriyaki Burger shot) → **play both,
-in sync** → close: "Weeks and $80k, or the time it took me to say this sentence."
+Built at Build Club's Moonlighting hack night. Stack: Next.js 15 · TypeScript ·
+Tailwind v4 · Gemini 3.6 · Exa · Apify · GMI Cloud · Vercel.
