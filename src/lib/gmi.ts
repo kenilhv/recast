@@ -1,22 +1,53 @@
 /* GMI Cloud inference engine — ReCast's open-weights render farm.
-   Division of labor: Gemini (via AI Studio) is the brain — it decides WHICH
-   scenes regenerate and writes the generation prompts. GMI is the muscle —
-   open video models render the long tail; Veo renders hero shots. The
-   dispatcher in api/render races both and takes the first usable clip.
+   Gemini (AI Studio) is the brain: decides WHICH scenes regenerate and writes
+   the prompts. GMI is the muscle: Wan 2.7 renders them. Queue + poll API. */
 
-   ASK ROAN AT THE VENUE: which video model is live on the inference engine
-   tonight + credit code. Endpoint/model id go straight in here. */
+const GMI_QUEUE = "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey/requests";
 
-const GMI_BASE = process.env.GMI_API_BASE ?? "https://api.gmi.cloud/v1"; // confirm with Roan
+const headers = () => ({
+  Authorization: `Bearer ${process.env.GMI_API_KEY}`,
+  "Content-Type": "application/json",
+});
 
-/**
- * SPRINT TODO (Renderer): text/image→video on an open model (e.g. a Wan or
- * Hunyuan variant — whatever GMI serves tonight). Same contract as
- * regenerateScene() in gemini.ts so the dispatcher treats backends
- * interchangeably. Fire in the FIRST 15 minutes, same as Veo.
- */
-export async function renderOnGMI(_prompt: string): Promise<{ videoPath: string }> {
-  throw new Error("renderOnGMI: built live during the sprint (model id from Roan)");
+/** Submit a text-to-video render. LTX-2 verified working on our key
+    (wan2.7-t2v returns 403 on this tier — do not use). */
+export async function submitRender(prompt: string, model = "LTX-2"): Promise<string> {
+  const res = await fetch(GMI_QUEUE, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ model, payload: { prompt } }),
+  });
+  if (!res.ok) throw new Error(`GMI submit failed: ${res.status} ${await res.text()}`);
+  const data = await res.json();
+  return data.request_id;
 }
 
-export { GMI_BASE };
+/** Poll until the render succeeds (or times out). Returns the video URL. */
+export async function pollRender(
+  requestId: string,
+  { intervalMs = 5000, timeoutMs = 300000 } = {},
+): Promise<{ videoUrl: string; thumbnailUrl?: string }> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const res = await fetch(`${GMI_QUEUE}/${requestId}`, { headers: headers() });
+    if (!res.ok) throw new Error(`GMI poll failed: ${res.status} ${await res.text()}`);
+    const data = await res.json();
+    if (data.status === "success") {
+      return {
+        videoUrl: data.outcome.video_url,
+        thumbnailUrl: data.outcome.thumbnail_image_url,
+      };
+    }
+    if (data.status === "failed" || data.status === "error") {
+      throw new Error(`GMI render failed: ${JSON.stringify(data)}`);
+    }
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+  throw new Error(`GMI render timed out for ${requestId}`);
+}
+
+/** Fire-and-poll convenience for the dispatcher in api/render. */
+export async function renderOnGMI(prompt: string) {
+  const id = await submitRender(prompt);
+  return pollRender(id);
+}
