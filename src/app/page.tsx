@@ -1,4 +1,5 @@
 import { EmptyState, SideBySidePlayer } from "@/components/studio";
+import { AnalyzeFlow } from "@/components/flow";
 
 export default function Studio() {
   return (
@@ -32,9 +33,7 @@ export default function Studio() {
             <h2 className="panel-title">Creative bill of materials</h2>
             <span className="badge-live">BUILT LIVE @ 6:35</span>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <EmptyState hint="Scene-by-scene analysis lands here: KEEP / REVOICE / RETEXT / REGEN decisions, cultural flags, and the live trend receipt (Apify: Japanese TikTok/YouTube; Exa: local equivalents, competitor campaigns) behind each call." />
-          </div>
+          <AnalyzeFlow />
         </section>
       </div>
     </main>
